@@ -1,0 +1,20 @@
+// Test-only integration. Invoke with -I from Pyrion's development build.
+def addon = initscript.sourceFile.parentFile.parentFile
+gradle.beforeProject { project ->
+    if (project != project.rootProject) return
+    project.plugins.withId('net.neoforged.moddev') {
+        def main = project.sourceSets.main
+        def combat = project.sourceSets.create('combat') {
+            java.setSrcDirs([new File(addon, 'src/main/java'), new File(addon, 'src/gametest/java')])
+            resources.setSrcDirs([new File(addon, 'src/main/templates')])
+            compileClasspath += main.output + main.compileClasspath
+        }
+        project.tasks.named('processCombatResources') {
+            filesMatching('META-INF/neoforge.mods.toml') { expand(version: '0.1.0-alpha.6') }
+        }
+        project.neoForge.mods.create('pyrion_combat') { sourceSet(combat) }
+        project.afterEvaluate {
+            project.neoForge.runs.gameTestServer.gameDirectory = new File(addon, 'build/run-gametest')
+        }
+    }
+}
