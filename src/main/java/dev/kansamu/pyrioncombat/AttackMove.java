@@ -1,6 +1,14 @@
 package dev.kansamu.pyrioncombat;
 
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.TridentItem;
+import net.neoforged.neoforge.common.Tags;
 import net.minecraft.world.item.ItemStack;
 
 /** Times relative to server confirmation. The same contact frame drives both cameras and damage. */
@@ -34,16 +42,29 @@ enum AttackMove {
         this.power=power;
     }
 
+    private static final TagKey<Item> EXCLUDED = tag("excluded");
+    private static final TagKey<Item> SWORDS = tag("swords");
+    private static final TagKey<Item> AXES = tag("axes");
+    private static final TagKey<Item> SPEARS = tag("spears");
+
+    private static TagKey<Item> tag(String path) {
+        return TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(PyrionCombat.ID, path));
+    }
+
+    // Resolve live tags on both sides. A pack can override or opt out without replacing a weapon.
     static Weapon weapon(ItemStack stack) {
-        if (stack.isEmpty()) return null;
-        var id = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        if (!id.getNamespace().equals(PyrionCombat.CORE_NAMESPACE)) return null;
-        return switch (id.getPath()) {
-            case "pyrion_steel_sword", "driven_sword" -> Weapon.SWORD;
-            case "pyrion_steel_axe", "driven_axe" -> Weapon.AXE;
-            case "pyrion_steel_spear", "driven_spear" -> Weapon.SPEAR;
-            default -> null;
-        };
+        if (stack.isEmpty() || stack.is(EXCLUDED)) return null;
+        if (stack.is(SPEARS)) return Weapon.SPEAR;
+        if (stack.is(AXES)) return Weapon.AXE;
+        if (stack.is(SWORDS)) return Weapon.SWORD;
+        Weapon special = PyrionCompat.weapon(stack);
+        if (special != null) return special;
+        if (stack.is(Tags.Items.TOOLS_SPEAR)) return Weapon.SPEAR;
+        if (stack.is(ItemTags.AXES)) return Weapon.AXE;
+        if (stack.is(ItemTags.SWORDS)) return Weapon.SWORD;
+        if (stack.getItem() instanceof TridentItem) return Weapon.SPEAR;
+        if (stack.getItem() instanceof AxeItem) return Weapon.AXE;
+        return stack.getItem() instanceof SwordItem ? Weapon.SWORD : null;
     }
 
     AttackMove nextBasic() {

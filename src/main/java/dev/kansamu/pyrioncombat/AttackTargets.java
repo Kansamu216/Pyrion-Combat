@@ -3,8 +3,6 @@ package dev.kansamu.pyrioncombat;
 import static dev.kansamu.pyrioncombat.AttackMove.*;
 
 import java.util.Comparator;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -21,8 +19,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.entity.PartEntity;
 
 final class AttackTargets {
-    private static final ResourceLocation MARLIN=ResourceLocation.fromNamespaceAndPath("pyrion","sunfin_marlin");
-
     static Entity body(Entity entity) { return entity instanceof PartEntity<?> part ? part.getParent() : entity; }
 
     static boolean valid(Player p, Entity target) {
@@ -39,15 +35,11 @@ final class AttackTargets {
         return hit==null ? null : hit.getEntity();
     }
 
-    private static boolean marlin(Entity e) {
-        return MARLIN.equals(BuiltInRegistries.ENTITY_TYPE.getKey(body(e).getType()));
-    }
-
     // Aiming establishes the primary. Only hostile secondary bodies within 45 degrees either side qualify.
     private static LivingEntity arc(Player p, double range, Entity first) {
         Vec3 eye=p.getEyePosition(), forward=Vec3.directionFromRotation(0,p.getYRot());
         return p.level().getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(range),e->{
-            if (!(e instanceof Enemy) || !valid(p,e) || first!=null && (body(first)==e || marlin(first) && marlin(e)))
+            if (!(e instanceof Enemy) || !valid(p,e) || first!=null && (body(first)==e || PyrionCompat.sharedHealth(body(first), e)))
                 return false;
             var box=e.getBoundingBox();
             Vec3 dir=box.getCenter().subtract(eye).multiply(1,0,1).normalize();

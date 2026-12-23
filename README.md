@@ -2,14 +2,14 @@
 
 [漂泊之森](https://github.com/Kansamu216/Wandering-Woods-Pyrion)的可选战斗扩展，提供移动闪避、格挡反击和近战连招。可与 [Pyrion Engine](https://github.com/Kansamu216/Pyrion-Engine) 分开维护。首领策略及装备仍由本体负责。
 
-**源码预发布 0.1.0-alpha.6** · Minecraft Java 1.21.1 · NeoForge 21.1.268 · Java 21 · [版本说明](CHANGELOG.md)
+**源码预发布 0.1.0-alpha.8** · Minecraft Java 1.21.1 · NeoForge 21.1.268 · Java 21 · [版本说明](CHANGELOG.md)
 
 ## 开发构建
 
-使用 Gradle 9.2.1。先准备自行构建的本体 `pyrion-0.1.0-alpha.2.jar`，将下方路径替换为本地路径。构建时仅编译引用本体。
+使用 Gradle 9.2.1。先准备自行构建的本体 `pyrion-0.1.0-alpha.3.jar`，将下方路径替换为本地路径。构建时仅编译引用本体。
 
 ```powershell
-gradle "-PpyrionJar=/path/to/pyrion-0.1.0-alpha.2.jar" build
+gradle "-PpyrionJar=/path/to/pyrion-0.1.0-alpha.3.jar" build
 ```
 
 输出在 `build/libs/`。此仓库不分发本体、语言文件或二进制成品。源码构建可用于开发验证，界面可能显示翻译键。下文操作说明适用于资源齐全的开发环境。
@@ -22,7 +22,7 @@ gradle --no-configuration-cache -I /path/to/Pyrion-Combat/gradle/with-combat.gra
 
 ## 安装与退出
 
-用 `pyrion-0.1.0-alpha.2.jar` 替换旧本体，保留 Curios（本次测试用 9.6.1+1.21.1）。希望启用战斗增强的服务端和客户端都放入 `pyrion-combat-0.1.0-alpha.6.jar`。单人游戏放在同一个实例即可。已用本体 alpha.2 时只替换旧附属。每个模组只保留一个版本。旧 v9 本体仍自带动作和旧网络包，不能与这版附属搭配。
+用 `pyrion-0.1.0-alpha.3.jar` 替换旧本体，保留 Curios（本次测试用 9.6.1+1.21.1）。希望启用战斗增强的服务端和客户端都放入 `pyrion-combat-0.1.0-alpha.8.jar`。单人游戏放在同一个实例即可。已用本体 alpha.2 时只替换旧附属。每个模组只保留一个版本。旧 v9 本体仍自带动作和旧网络包，不能与这版附属搭配。
 
 | 客户端 | 服务端 | 预期行为 |
 | --- | --- | --- |
@@ -95,3 +95,4 @@ gradle --no-configuration-cache -I /path/to/Pyrion-Combat/gradle/with-combat.gra
 | PlayerPoseEvent | 本体装备动作完成后、外层皮肤复制前发出。地面翻滚收腿转体，水下闪避在原游泳姿态上叠加蹬腿和划水，避免整身翻转 |
 
 网络命名空间为 `pyrion_combat`。保留协议 1 的 preferences、step、feedback、stamina 四个基础通道，新增可选的 technique、motion 两个战技通道。缺少基础通道时关闭增强，缺少战技通道时仅关闭战技。服务端接收带序号的按键请求，检查主手、攻速、蓄力、体力、目标和遮挡，再同步招式与起始刻。
+

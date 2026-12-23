@@ -1,7 +1,6 @@
 package dev.kansamu.pyrioncombat;
 
-import dev.kansamu.pyrion.BossCombat;
-import dev.kansamu.pyrion.PlayerPoseEvent;
+import net.minecraft.client.model.PlayerModel;
 import net.minecraft.util.Mth;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
@@ -99,17 +98,15 @@ final class CombatStepClient {
         return u > 0 && u < 1 ? u : 0;
     }
 
-    @SubscribeEvent
-    static void pose(PlayerPoseEvent event) {
-        if (event.player != owner || !canAnimate()) return;
-        float waterAge = event.age - waterStart;
+    static void pose(LocalPlayer player, PlayerModel<?> model, float age) {
+        if (player != owner || !canAnimate()) return;
+        float waterAge = age - waterStart;
         if (waterAge >= 0 && waterAge < 8 && PyrionCombat.WATER_POSE.get()) {
-            waterDodge(event, waterAge);
+            waterDodge(model, waterAge);
             return;
         }
-        float u = rollProgress(event.age);
+        float u = rollProgress(age);
         if (u == 0) return;
-        var model = event.model;
         float curl = Mth.sin(u * Mth.PI);
         curl *= 2 - curl;
         model.head.xRot = Mth.lerp(curl, model.head.xRot, .78f);
@@ -123,8 +120,7 @@ final class CombatStepClient {
 
     // One push, glide and recovery over the current swimming pose. Keep the
     // player's head, held shield, attack arm and camera under normal control.
-    private static void waterDodge(PlayerPoseEvent event, float age) {
-        var model = event.model;
+    private static void waterDodge(PlayerModel<?> model, float age) {
         float yaw = owner.yBodyRot * Mth.DEG_TO_RAD;
         float side = motionX * Mth.cos(yaw) + motionZ * Mth.sin(yaw);
         float push = Mth.sin(Math.min(1f, age / 4f) * Mth.PI);
@@ -244,7 +240,7 @@ final class CombatStepClient {
             if (n>0) g.fill(x-12,y,x-12+n,y+2,0xff64e0eb);
         }
         if ((enabled & PyrionCombat.COUNTER) == 0) return;
-        boolean raised=owner.isUsingItem() && BossCombat.isTimingShield(owner.getUseItem())
+        boolean raised=owner.isUsingItem() && PyrionCompat.isTimingShield(owner.getUseItem())
                 && owner.getTicksUsingItem()<5;
         if (raised || counterEnd>now) {
             int w=raised ? 10 : 1+10*(counterEnd-now)/counterDuration;

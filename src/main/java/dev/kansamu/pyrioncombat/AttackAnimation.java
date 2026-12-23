@@ -3,7 +3,7 @@ package dev.kansamu.pyrioncombat;
 import static dev.kansamu.pyrioncombat.AttackMove.*;
 
 import com.mojang.math.Axis;
-import dev.kansamu.pyrion.PlayerPoseEvent;
+import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.particles.ParticleTypes;
@@ -103,13 +103,12 @@ final class AttackAnimation {
         }
     }
 
-    static void model(PlayerPoseEvent event, AttackMove action, float age) {
+    static void model(LocalPlayer player, PlayerModel<?> m, AttackMove action, float age) {
         var phase=Phase.at(action,age);
         if (phase.weight()<=0) return;
         var f=sample(action,phase);
-        var m=event.model;
         float r=Mth.DEG_TO_RAD, keep=1-phase.weight();
-        int side=event.player.getMainArm()==HumanoidArm.RIGHT ? 1 : -1;
+        int side=player.getMainArm()==HumanoidArm.RIGHT ? 1 : -1;
         var arm=side==1 ? m.rightArm : m.leftArm;
         var free=side==1 ? m.leftArm : m.rightArm;
         float twist=m.body.yRot*keep+side*f.twist*r;
@@ -123,18 +122,18 @@ final class AttackAnimation {
                 *Mth.lerp(m.swimAmount,m.head.xRot,-Mth.HALF_PI);
         arm.yRot=arm.yRot*keep+side*r*f.across;
         arm.zRot=arm.zRot*keep+side*r*(9*phase.wind+5*phase.hit-5*phase.trail);
-        if (event.player.getOffhandItem().isEmpty()) {
+        if (player.getOffhandItem().isEmpty()) {
             free.xRot=free.xRot*keep-(action.weapon==Weapon.AXE ? 1.22f : .61f)*phase.wind-.62f*phase.hit;
             free.yRot-=side*.4f*phase.hit;
         }
-        if (m.swimAmount==0 && event.player.onGround()) {
+        if (m.swimAmount==0 && player.onGround()) {
             float step=side*(.17f*phase.hit+.08f*phase.trail-.07f*phase.wind);
             m.rightLeg.xRot+=step;
             m.leftLeg.xRot-=step;
         }
     }
 
-    // The core exposes the skeleton event for the local player only. Peers see a brief directional trace.
+    // Only the local player receives full skeletal animation. Peers see a brief directional trace.
     static void trace(Player player, AttackMove action) {
         var eye=player.getEyePosition();
         Vec3 aim=player.getLookAngle();

@@ -1,18 +1,24 @@
 package dev.kansamu.pyrioncombat;
 
-import dev.kansamu.pyrion.BossCombat;
+import java.util.function.BiPredicate;
+import java.util.function.Consumer;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForgeMod;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
@@ -145,7 +151,7 @@ final class CombatStep {
         boolean air = action == CombatNetwork.AIR;
         if (air && (state.usedAir || !state.has(PyrionCombat.AIR)
                 || mode == PyrionCombat.AirMode.DISABLED || mode == PyrionCombat.AirMode.CHALLENGE
-                && !BossCombat.inLandChallenge(player))) return false;
+                && !PyrionCompat.inLandChallenge(player))) return false;
         var dir = direction(keys, player.getYRot(), player.getXRot(), water || air);
         if (!player.level().noCollision(player, player.getBoundingBox().move(dir.scale(.19)))) return false;
         int cost = Stamina.cost(action);
@@ -194,36 +200,43 @@ final class CombatStep {
         return true;
     }
 
-    @SubscribeEvent
-    static void incoming(BossCombat.Incoming event) {
-        var state = players.get(event.player);
-        if (state == null || !event.blockable || !state.has(PyrionCombat.STEP)) return;
-        long elapsed = event.player.level().getGameTime() - state.start;
-        if (elapsed >= 0 && elapsed < EVADE) event.evade();
-    }
-
-    @SubscribeEvent
-    static void guarded(BossCombat.Guard event) {
-        var player = event.player;
+    static boolean evading(Player player) {
         var state = players.get(player);
-        if (state == null || !state.has(PyrionCombat.COUNTER)) return;
-        int duration = Counter.duration(player.getCurrentItemAttackStrengthDelay());
-        state.counter = new Counter(event.duel, player.level().getGameTime(), duration);
-        event.extendSpacing(10);
-        CombatNetwork.send(player, new CombatNetwork.Feedback(CombatNetwork.COUNTER, duration, 0, 0));
+        if (state == null || !state.has(PyrionCombat.STEP)) return false;
+        long elapsed = player.level().getGameTime() - state.start;
+        return elapsed >= 0 && elapsed < EVADE;
     }
 
     @SubscribeEvent
-    static void melee(BossCombat.Melee event) {
-        var player = event.player;
+    static void mobMelee(LivingIncomingDamageEvent event) {
+        if (!(event.getEntity() instanceof Player player) || player.level().isClientSide
+                || !evading(player) || !PyrionCombat.MOB_EVASION.get()) return;
+        var source = event.getSource();
+        if (source.is(DamageTypes.MOB_ATTACK) && !source.is(DamageTypeTags.BYPASSES_SHIELD)
+                && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                && source.getDirectEntity() instanceof Mob attacker && attacker instanceof Enemy
+                && attacker == source.getEntity() && !PyrionCompat.ownsDamage(attacker))
+            event.setCanceled(true);
+    }
+
+    static boolean guarded(Player player, Object duel) {
+        var state = players.get(player);
+        if (state == null || !state.has(PyrionCombat.COUNTER)) return false;
+        int duration = Counter.duration(player.getCurrentItemAttackStrengthDelay());
+        state.counter = new Counter(duel, player.level().getGameTime(), duration);
+        CombatNetwork.send(player, new CombatNetwork.Feedback(CombatNetwork.COUNTER, duration, 0, 0));
+        return true;
+    }
+
+    static void melee(Player player, Object duel, BiPredicate<Float, Consumer<Boolean>> claim) {
         var state = players.get(player);
         if (state == null || !state.has(PyrionCombat.COUNTER)) return;
         if (CombatAttack.secondary(player)) return;
         var opportunity = state.counter;
-        if (opportunity == null || !opportunity.reserve(event.duel, player.level().getGameTime())) return;
+        if (opportunity == null || !opportunity.reserve(duel, player.level().getGameTime())) return;
         float technique = CombatAttack.specialFactor(player);
         float factor = Math.max(1.35f, technique);
-        boolean claimed = event.claim(factor, landed -> {
+        boolean claimed = claim.test(factor, landed -> {
             opportunity.finish(landed);
             if (!landed || state.counter != opportunity) return;
             state.counter = null;

@@ -1,14 +1,13 @@
 package dev.kansamu.pyrioncombat;
 
-import dev.kansamu.pyrion.BossCombat;
-
 /** Reserve during hurt so a nested melee event cannot consume the same counter. */
 final class Counter {
-    private final BossCombat.Duel duel;
+    // Encounter identity is opaque and changes on reset.
+    private final Object duel;
     private final long start, end;
     private boolean pending, spent;
 
-    Counter(BossCombat.Duel duel, long start, int duration) {
+    Counter(Object duel, long start, int duration) {
         this.duel = duel;
         this.start = start;
         end = start + duration;
@@ -20,7 +19,7 @@ final class Counter {
 
     boolean active(long now) { return !spent && now >= start && now < end; }
 
-    boolean reserve(BossCombat.Duel target, long now) {
+    boolean reserve(Object target, long now) {
         if (target != duel || pending || !active(now)) return false;
         pending = true;
         return true;

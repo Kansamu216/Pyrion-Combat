@@ -3,7 +3,7 @@ package dev.kansamu.pyrioncombat;
 import static dev.kansamu.pyrioncombat.AttackMove.*;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import dev.kansamu.pyrion.PlayerPoseEvent;
+import net.minecraft.client.model.PlayerModel;
 import java.util.Locale;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -122,10 +122,9 @@ final class CombatAttackClient {
                 && move.weapon==weapon(owner.getMainHandItem()) && CombatStepClient.active(PyrionCombat.ATTACK);
     }
 
-    @SubscribeEvent
-    static void pose(PlayerPoseEvent event) {
-        if (event.player==owner && visible() && PyrionCombat.ATTACK_POSE.get())
-            AttackAnimation.model(event,move,event.age-start);
+    static void pose(LocalPlayer player, PlayerModel<?> model, float age) {
+        if (player==owner && visible() && PyrionCombat.ATTACK_POSE.get())
+            AttackAnimation.model(player,model,move,age-start);
     }
 
     @SubscribeEvent(priority=EventPriority.LOWEST)

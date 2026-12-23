@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'dev.kansamu'
-version = '0.1.0-alpha.6'
+version = '0.1.0-alpha.8'
 base.archivesName = 'pyrion-combat'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
@@ -21,7 +21,7 @@ neoForge {
 }
 
 def core = file(providers.gradleProperty('pyrionJar')
-    .getOrElse('../Minecraft-1.21.1-Mod/build/libs/pyrion-0.1.0-alpha.2.jar'))
+    .getOrElse('../Minecraft-1.21.1-Mod/build/libs/pyrion-0.1.0-alpha.3.jar'))
 dependencies { compileOnly files(core) }
 tasks.named('compileJava') {
     doFirst {
@@ -34,3 +34,4 @@ tasks.named('processResources') {
 }
 
 sourceSets.main.resources.setSrcDirs(['src/main/templates'])
+
