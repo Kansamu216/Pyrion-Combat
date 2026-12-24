@@ -1,16 +1,34 @@
-# Pyrion Combat · 战斗附属
+# Pyrion Combat
 
-地面翻滚、水下闪避、精准格挡与反击，搭配剑、斧和长矛的专属战技。
+English | [简体中文](README.zh-CN.md)
 
-**[下载 pyrion-combat-0.1.0-alpha.8.jar](https://github.com/Kansamu216/Pyrion-Combat/releases/download/v0.1.0-alpha.8/pyrion-combat-0.1.0-alpha.8.jar)** · [版本说明](https://github.com/Kansamu216/Pyrion-Combat/releases/tag/v0.1.0-alpha.8)
+Ground rolls, underwater dodges, precise shield counters and weapon techniques for swords, axes and spears.
 
-Minecraft Java 1.21.1 · NeoForge 21.1.268 起（21.1.x）· Java 21
+**[Download pyrion-combat-0.1.0-alpha.8.jar](https://github.com/Kansamu216/Pyrion-Combat/releases/download/v0.1.0-alpha.8/pyrion-combat-0.1.0-alpha.8.jar)** · [Release notes](https://github.com/Kansamu216/Pyrion-Combat/releases/tag/v0.1.0-alpha.8)
 
-## 安装
+Minecraft Java 1.21.1 · NeoForge 21.1.268+ (21.1.x) · Java 21
 
-**可独立运行，无额外模组前置。** 将 JAR 放入 `mods`。联机建议客户端和服务端安装相同版本。
+## Features
 
-- 搭配 [WWP 本体](https://github.com/Kansamu216/Wandering-Woods-Pyrion) 可启用首领战联动。建议使用本体 0.1.0-alpha.3。
-- 无需机械动力（Create）、飞轮（Flywheel）或 [Kinetics](https://github.com/Kansamu216/Pyrion-Engine)。
+- Stamina bar and evasive movement: ground rolls, underwater dodges and air dodges (air dodges are limited to challenge arenas by default and can be enabled in the config).
+- Weapon combos and special techniques for swords, axes and spears.
+- Precise shield blocks and counters, with extended boss-fight integration when Wandering Woods: Pyrion is installed.
+- Configurable client and server settings.
+- Runs standalone with no extra mod dependencies.
 
-[操作与配置](https://github.com/Kansamu216/Pyrion-Combat/blob/v0.1.0-alpha.8/README.md#操作) · [更新记录](CHANGELOG.md) · [MIT 许可](LICENSE)
+## Installation
+
+**Runs standalone with no extra mod dependencies.** Put the JAR in `mods`. For multiplayer, install the same version on both client and server.
+
+- With [Wandering Woods: Pyrion](https://github.com/Kansamu216/Wandering-Woods-Pyrion) installed, boss-fight integration is enabled. The current release is tested with the main mod 0.1.0-alpha.3.
+- Create, Flywheel and [Kinetics](https://github.com/Kansamu216/Pyrion-Engine) are not required.
+
+## Controls
+
+- **V** — dodge: ground roll, underwater dodge or air dodge where enabled. Rebindable in Controls.
+- **G** — follow-up weapon technique after a fully charged hit. Rebindable in Controls.
+- The stamina bar is shown above the health and armor bars.
+
+Client settings: `config/pyrion_combat-client.toml`. Server settings: `config/pyrion_combat-common.toml`.
+
+[Detailed controls and configuration (Chinese)](https://github.com/Kansamu216/Pyrion-Combat/blob/v0.1.0-alpha.8/README.md#操作) · [Changelog](CHANGELOG.md) · [Contributing (Chinese)](CONTRIBUTING.md) · [MIT License](LICENSE)
