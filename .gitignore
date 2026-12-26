@@ -22,3 +22,6 @@ data/
 resources/
 .env*
 .vscode/
+
+# Keep the Gradle bootstrapper for reproducible source builds.
+!gradle/wrapper/gradle-wrapper.jar
