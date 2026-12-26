@@ -1,35 +1,39 @@
 # Pyrion Combat
 
-Ground rolls, underwater dodges, precise shield counters, and weapon techniques for swords, axes, and spears.
+An optional combat mod for Minecraft 1.21.1.
 
-**Version** `0.1.0-alpha.8` · Minecraft Java `1.21.1` · NeoForge `21.1.268+` · Java `21`
+It adds ground rolls, underwater and air dodges, stamina, precise guards,
+counters, and weapon techniques for swords, axes, and spears.
+
+## Download
+
+- Version: **0.1.0-alpha.8**
+- [GitHub Release](https://github.com/Kansamu216/Pyrion-Combat/releases/tag/v0.1.0-alpha.8)
 
 ## Installation
 
-Pyrion Combat is an optional standalone mod. Put the JAR in `mods` and install the same version on both sides of a multiplayer connection.
+Put the JAR in `mods`. Install the same version on both sides of a multiplayer
+connection.
 
-When Wandering Woods: Pyrion `0.1.0-alpha.5` is installed, the combat mod enables the boss-fight hooks for evasion, shield counters, and shared combat timing. Create, Flywheel, Kinetics, Curios, and JEI are not required by this mod.
+Pyrion Combat runs independently. It does not require Wandering Woods: Pyrion,
+Create, Flywheel, Pyrion Kinetics, Curios, or JEI.
 
-Download the current prerelease from the [GitHub release page](https://github.com/Kansamu216/Pyrion-Combat/releases/tag/v0.1.0-alpha.8).
-
-## Features
-
-- Ground rolls, underwater dodges, air dodges, stamina, and emergency stops
-- Sword, axe, and spear combo techniques
-- Precise shield blocks and counterattacks
-- Server-authoritative timing with client-side feedback
-- Optional integration with Wandering Woods: Pyrion
+When Wandering Woods: Pyrion `0.1.0-alpha.5` is installed, Combat enables the
+boss hooks for dodges, precise guards, counters, and shared combat timing.
 
 ## Build
 
-Use Java 21 and provide the main mod JAR for the compatibility API.
+Use Java 21 and provide the main mod JAR for the optional compatibility API.
 
 ```powershell
-.\gradlew.bat clean build -PpyrionJar=D:/Minecraft-1.21.1-Mod/build/libs/pyrion-0.1.0-alpha.5.jar
+.\gradlew.bat clean build `
+  -PpyrionJar=D:/Minecraft-1.21.1-Mod/build/libs/pyrion-0.1.0-alpha.5.jar
 ```
 
-The output is written to `build/libs`. The JAR is standalone and does not bundle the main mod.
+The standalone JAR is written to `build/libs` and does not bundle the main mod.
 
 ## License
 
-The combat mod source is licensed under the [MIT License](LICENSE).
+Source code: [MIT](LICENSE)
+
+中文说明请参阅 [README.zh-CN.md](README.zh-CN.md)。
