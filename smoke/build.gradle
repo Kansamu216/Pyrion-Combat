@@ -1,0 +1,48 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.150'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+def standalone = project.hasProperty('standalone')
+def withAddon = project.hasProperty('withAddon')
+def checkDir = file(standalone ? '../build/standalone-world-check' :
+        project.hasProperty('previousCore') ? '../build/combined-alpha7-previous' : '../build/combined-alpha7-check')
+neoForge {
+    version = '21.1.268'
+    runs {
+        server {
+            server()
+            gameDirectory = checkDir
+            systemProperty 'smoke.standalone', standalone.toString()
+            programArgument '--nogui'
+            systemProperty 'smoke.expected', withAddon.toString()
+        }
+    }
+    mods {
+        combat_smoke { sourceSet(sourceSets.main) }
+    }
+}
+
+dependencies {
+    if (!standalone) {
+        runtimeOnly files(providers.gradleProperty('pyrionJar')
+                .getOrElse(project.hasProperty('previousCore') ? '../../Minecraft-1.21.1-Mod/build/libs/pyrion-0.1.0-alpha.2.jar'
+                        : '../../Minecraft-1.21.1-Mod/build/libs/pyrion-0.1.0-alpha.3.jar'))
+        runtimeOnly fileTree('../../Minecraft-1.21.1-Mod/.gradle/pyrion-api/maven') { include '**/curios-neoforge-9.6.1+1.21.1.jar' }
+    }
+    if (withAddon) runtimeOnly files('../build/libs/pyrion-combat-0.1.0-alpha.7.jar')
+}
+
+tasks.named('runServer') {
+    doFirst {
+        checkDir.mkdirs()
+        if (!standalone && !new File(checkDir, 'world/level.dat').isFile()) {
+            def fixture = file('../build/world-check/world')
+            if (!new File(fixture, 'level.dat').isFile()) throw new GradleException('Missing isolated Lossa test world')
+            project.copy { from fixture; into new File(checkDir, 'world') }
+        }
+        def props = new File(checkDir, 'server.properties')
+        if (!props.exists()) props.text = 'server-ip=127.0.0.1\nserver-port=0\nview-distance=3\nsimulation-distance=3\n'
+    }
+}

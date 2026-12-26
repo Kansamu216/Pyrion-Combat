@@ -9,29 +9,74 @@ base.archivesName = 'pyrion-combat'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 
+// Only javac sees the optional API declarations. No Pyrion classes on the runtime classpath.
+sourceSets {
+    pyrionApi { compileClasspath = configurations.compileClasspath }
+    standalone {
+        compileClasspath += sourceSets.main.output + configurations.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+def suppliedApi = providers.gradleProperty('pyrionJar')
+sourceSets.main.compileClasspath += suppliedApi.isPresent() ? files(suppliedApi.get()) : sourceSets.pyrionApi.output
+
 neoForge {
     version = '21.1.268'
     parchment {
         minecraftVersion = '1.21.1'
         mappingsVersion = '2024.11.17'
     }
+    runs {
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = project.file('build/standalone-gametest')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'pyrion_combat'
+        }
+    }
     mods {
-        pyrion_combat { sourceSet(sourceSets.main) }
+        pyrion_combat {
+            sourceSet(sourceSets.main)
+            sourceSet(sourceSets.standalone)
+        }
     }
 }
-
-def core = file(providers.gradleProperty('pyrionJar')
-    .getOrElse('../Minecraft-1.21.1-Mod/build/libs/pyrion-0.1.0-alpha.3.jar'))
-dependencies { compileOnly files(core) }
-tasks.named('compileJava') {
-    doFirst {
-        if (!core.isFile()) throw new GradleException('Build Pyrion first or set -PpyrionJar=<path>')
-    }
-}
+tasks.named('runGameTestServer') { dependsOn 'standaloneClasses' }
 tasks.named('processResources') {
     inputs.property 'version', project.version
     filesMatching('META-INF/neoforge.mods.toml') { expand(version: project.version) }
 }
 
-sourceSets.main.resources.setSrcDirs(['src/main/templates'])
+// Check client and common method signatures too, without initializing Minecraft or opening a window.
+def combatJar = tasks.named('jar', Jar).flatMap { it.archiveFile }
+tasks.register('verifyStandaloneLinks') {
+    dependsOn 'jar'
+    def libraries = configurations.runtimeClasspath
+    inputs.files(libraries, combatJar)
+    doLast {
+        def jar = combatJar.get().asFile
+        def urls = ([jar] + libraries.files).collect { it.toURI().toURL() } as URL[]
+        new URLClassLoader(urls, ClassLoader.platformClassLoader).withCloseable { loader ->
+            if (loader.getResource('dev/kansamu/pyrion/BossCombat.class') != null)
+                throw new GradleException('Pyrion API leaked into runtime')
+            int checked = 0
+            new java.util.zip.ZipFile(jar).withCloseable { archive ->
+                archive.entries().each { entry ->
+                    if (!entry.name.endsWith('.class') || entry.name.endsWith('/PyrionCompat$Hooks.class')) return
+                    def type = Class.forName(entry.name.dropRight(6).replace('/', '.'), false, loader)
+                    type.getDeclaredMethods()
+                    type.getDeclaredFields()
+                    type.getDeclaredConstructors()
+                    checked++
+                }
+            }
+            logger.lifecycle("Standalone signatures OK (${checked} classes including client code)")
+        }
+    }
+}
+tasks.named('check') { dependsOn 'verifyStandaloneLinks' }
+
+tasks.named('jar') {
+    from(rootProject.file('LICENSE')) { into 'META-INF' }
+}
+
 

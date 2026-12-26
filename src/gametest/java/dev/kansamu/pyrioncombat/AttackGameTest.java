@@ -232,7 +232,8 @@ public final class AttackGameTest {
         f.p.attack(f.spawn(1,1));
         f.p.setItemInHand(InteractionHand.MAIN_HAND,item("driven_sword"));
         f.tick(); f.check(NONE,100);
-        t.assertTrue(weapon(new ItemStack(Items.IRON_AXE))==null && weapon(item("driven_bow"))==null,"Unsupported gear");
+        t.assertTrue(weapon(new ItemStack(Items.IRON_AXE))==Weapon.AXE && weapon(new ItemStack(Items.IRON_PICKAXE))==null
+                && weapon(item("driven_bow"))==null,"Vanilla axe or unsupported gear");
         t.succeed();
     }
 

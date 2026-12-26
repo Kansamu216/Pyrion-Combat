@@ -6,11 +6,11 @@ gradle.beforeProject { project ->
         def main = project.sourceSets.main
         def combat = project.sourceSets.create('combat') {
             java.setSrcDirs([new File(addon, 'src/main/java'), new File(addon, 'src/gametest/java')])
-            resources.setSrcDirs([new File(addon, 'src/main/templates')])
+            resources.setSrcDirs([new File(addon, 'src/main/resources')])
             compileClasspath += main.output + main.compileClasspath
         }
         project.tasks.named('processCombatResources') {
-            filesMatching('META-INF/neoforge.mods.toml') { expand(version: '0.1.0-alpha.6') }
+            filesMatching('META-INF/neoforge.mods.toml') { expand(version: '0.1.0-alpha.8') }
         }
         project.neoForge.mods.create('pyrion_combat') { sourceSet(combat) }
         project.afterEvaluate {

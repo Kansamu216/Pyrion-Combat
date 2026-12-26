@@ -91,6 +91,7 @@ public final class CombatGameTest {
         t.assertTrue(p.isInWaterOrBubble() && CombatStep.attempt(p,CombatStep.UP)
                 && p.getDeltaMovement().y>.65 && !CombatStep.attempt(p,CombatStep.DOWN),"Invalid dive impulse");
         t.assertFalse(FootworkGameTest.strike(p,false),"Dodged hit landed");
+        t.assertFalse(FootworkGameTest.strike(p,true,true),"Dodge missed an unblockable impact");
         t.assertTrue(FootworkGameTest.strike(p,true),"Dodged arena hazard in place");
         p.invulnerableTime=0;
         t.runAfterDelay(4, ()->t.assertFalse(FootworkGameTest.strike(p,false),"Lost final evade tick"));
