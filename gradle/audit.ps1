@@ -1,6 +1,6 @@
 param(
     [string] $Core,
-    [string] $Addon = "$PSScriptRoot/../build/libs/pyrion-combat-0.1.0-alpha.7.jar"
+    [string] $Addon = "$PSScriptRoot/../build/libs/pyrion-combat-0.1.0-alpha.8.jar"
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem

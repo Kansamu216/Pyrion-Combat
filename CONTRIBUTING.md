@@ -4,12 +4,12 @@
 
 ## 构建与依赖
 
-准备 JDK 21 和本地 Gradle（仓库未带 Wrapper，历史构建可参考 9.2.1）。[构建脚本](build.gradle) 使用 ModDevGradle 2.0.150、Minecraft 1.21.1、NeoForge 21.1.268 和 Parchment 2024.11.17。
+准备 JDK 21。仓库自带 Gradle Wrapper。[构建脚本](build.gradle) 使用 ModDevGradle 2.0.150、Minecraft 1.21.1、NeoForge 21.1.268 和 Parchment 2024.11.17。
 
-编译需要漂泊之森本体（WWP）`0.1.0-alpha.3` JAR。它是 `compileOnly` 依赖，缺文件会在 `compileJava` 报错。将示例路径换成本体 JAR 的位置，在本仓库根目录执行：
+编译需要漂泊之森本体（WWP）`0.1.0-alpha.5` JAR。它是 `compileOnly` 依赖，缺文件会在 `compileJava` 报错。将示例路径换成本体 JAR 的位置，在本仓库根目录执行：
 
 ```sh
-gradle -PpyrionJar=../deps/pyrion-0.1.0-alpha.3.jar build
+.\gradlew.bat -PpyrionJar=../deps/pyrion-0.1.0-alpha.5.jar build
 ```
 
 当前产物为 `build/libs/pyrion-combat-0.1.0-alpha.8.jar`。按 [模组元数据](src/main/templates/META-INF/neoforge.mods.toml)，运行需要 Minecraft 1.21.1 和 NeoForge `[21.1.268,21.2)`。本体可选，安装时支持 `[0.1.0-alpha.2,0.2)`。独立运行无需 Create、Flywheel 或 Kinetics。
@@ -35,10 +35,10 @@ gradle -PpyrionJar=../deps/pyrion-0.1.0-alpha.3.jar build
 gradle -I ../Pyrion-Combat/gradle/with-combat.gradle runGameTestServer
 ```
 
-[联测脚本](gradle/with-combat.gradle) 将附属源码和测试加入本体，运行目录为附属的 `build/run-gametest`。检查日志中是否执行了 `CombatGameTest`、`AttackGameTest` 和 `NetworkGameTest` 的相关用例。脚本仍将联测版本写为 `0.1.0-alpha.6`，发布版本以主构建为准。
+[联测脚本](gradle/with-combat.gradle) 将附属源码和测试加入本体，运行目录为附属的 `build/run-gametest`。检查日志中是否执行了 `CombatGameTest`、`AttackGameTest` 和 `NetworkGameTest` 的相关用例。
 
 - **手测**先仅装附属，检查地面翻滚、水下闪避、体力恢复与战技。再加本体验证首领联动。网络改动另测专服同版和客户端缺少附属的情况，记录双方版本与结果。
-- **公开范围**按 [MIT 许可](LICENSE) 贡献代码。主资源目录为 `src/main/templates`，当前仅含模组元数据和 Mixin 配置。语言文件另行保留，源码包可能显示翻译键。遵循 [.gitignore](.gitignore)，不要强加资产、数据包、本体 JAR、存档或日志。
+- **公开范围**按 [MIT 许可](LICENSE) 贡献代码。正式资源目录为 `src/main/resources`，包含模组元数据、Mixin 配置和五种语言文件。遵循 [.gitignore](.gitignore)，不要加入本体 JAR、存档或日志。
 - **PR 交接**写清基线提交、复现步骤、预期与实际行为、涉及模块、兼容风险和回退方法。列出构建命令、通过与失败的用例及未测项。缺少本体开发环境时注明联测缺口。
 
 ## 维护与发布

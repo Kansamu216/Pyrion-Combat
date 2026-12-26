@@ -7,7 +7,7 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 def standalone = project.hasProperty('standalone')
 def withAddon = project.hasProperty('withAddon')
 def checkDir = file(standalone ? '../build/standalone-world-check' :
-        project.hasProperty('previousCore') ? '../build/combined-alpha7-previous' : '../build/combined-alpha7-check')
+        project.hasProperty('previousCore') ? '../build/combined-alpha5-previous' : '../build/combined-alpha5-check')
 neoForge {
     version = '21.1.268'
     runs {
@@ -27,11 +27,11 @@ neoForge {
 dependencies {
     if (!standalone) {
         runtimeOnly files(providers.gradleProperty('pyrionJar')
-                .getOrElse(project.hasProperty('previousCore') ? '../../Minecraft-1.21.1-Mod/build/libs/pyrion-0.1.0-alpha.2.jar'
-                        : '../../Minecraft-1.21.1-Mod/build/libs/pyrion-0.1.0-alpha.3.jar'))
+                .getOrElse(project.hasProperty('previousCore') ? '../../Minecraft-1.21.1-Mod/build/libs/pyrion-0.1.0-alpha.5.jar'
+                        : '../../Minecraft-1.21.1-Mod/build/libs/pyrion-0.1.0-alpha.5.jar'))
         runtimeOnly fileTree('../../Minecraft-1.21.1-Mod/.gradle/pyrion-api/maven') { include '**/curios-neoforge-9.6.1+1.21.1.jar' }
     }
-    if (withAddon) runtimeOnly files('../build/libs/pyrion-combat-0.1.0-alpha.7.jar')
+    if (withAddon) runtimeOnly files('../build/libs/pyrion-combat-0.1.0-alpha.8.jar')
 }
 
 tasks.named('runServer') {
