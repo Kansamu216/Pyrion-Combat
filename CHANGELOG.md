@@ -1,3 +1,25 @@
+# Pyrion Combat 0.1.0-alpha.9
+
+公开测试版，面向 Minecraft Java 1.21.1 与 NeoForge 21.1.268。
+
+- 新增 `AttackDescriptor` 和服务端权威 `CombatImpact`
+- 新增 `CombatImpactAdapter`，为 Boss AI、技能判定和特效引擎提供 BOSS_AI、SKILL、EFFECT 三个监听通道
+- 新增命中和未命中客户端反馈，包括粒子、音效、第一人称手部后坐和第三人称模型后坐
+- 增加翻滚、水下闪避、精准格挡与命中反馈的表现冲突门控
+- 独立 GameTest 达到 26 项，覆盖命中结果、反馈契约、适配层分发和异常隔离
+
+已验证
+
+- `compileJava`、`compileStandaloneJava`
+- `verifyStandaloneLinks`
+- 26 项独立 GameTest
+- 1,010 个攻击路线与起始体力组合
+
+已知范围
+
+- 尚未完成真实客户端启动、录屏和多人延迟验证
+- 尚未完成漂泊之森本体的实际客户端联测
+- 1.20.1 Forge 适配仍未开始
 # Pyrion Combat 0.1.0-alpha.8
 
 公开测试版。支持独立运行，与漂泊之森：燃素 `0.1.0-alpha.5` 一起安装时启用首领战联动。仓库包含完整源码、五种语言文件、Gradle Wrapper 和独立测试入口。

@@ -27,7 +27,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 final class CombatStep {
     static final int FORWARD=1, BACK=2, LEFT=4, RIGHT=8, UP=16, DOWN=32;
     // Leave a vulnerable gap between dodges. Every cooldown ends before stamina regenerates.
-    static final int LAND=12, WATER=10, AIR=14, EVADE=5;
+    static final int LAND=12, WATER=10, AIR=14, EVADE=5, INPUT_BUFFER=3;
     static final int BRAKE_END=9; // exclusive, before the earliest follow-up
     private static final Map<Player, State> players = new WeakHashMap<>();
 
@@ -40,6 +40,7 @@ final class CombatStep {
         var state = players.get(player);
         if (state == null || (!state.has(PyrionCombat.STEP) && !state.has(PyrionCombat.ATTACK)) || cost <= 0)
             return null;
+        if (player.isCreative()) return state.stamina;
         long now = player.level().getGameTime();
         Stamina remaining = state.stamina.spend(cost, now);
         if (remaining == null) {
@@ -61,7 +62,9 @@ final class CombatStep {
         long start = -EVADE, ready;
         int action;
         boolean usedAir, canBrake;
+        int queuedKeys = -1;
         Counter counter;
+        GuardOutcome guard = GuardOutcome.none();
 
         boolean has(int flag) { return (flags & PyrionCombat.allowed() & flag) != 0; }
     }
@@ -71,10 +74,12 @@ final class CombatStep {
         state.flags = flags;
         // Toggling preferences must never refresh cooldowns or air charges.
         if (!state.has(PyrionCombat.COUNTER)) state.counter = null;
+        if (!state.has(PyrionCombat.COUNTER)) state.guard = GuardOutcome.none();
         if (!state.has(PyrionCombat.ATTACK)) CombatAttack.disable(player);
         if (!state.has(PyrionCombat.STEP)) {
             state.start = -EVADE;
             state.canBrake = false;
+            state.queuedKeys = -1;
         }
         if (state.has(PyrionCombat.STEP) || state.has(PyrionCombat.ATTACK))
             CombatNetwork.send(player, new CombatNetwork.Gauge(state.stamina, 0, false));
@@ -96,8 +101,25 @@ final class CombatStep {
             players.remove(player);
             return;
         }
+        if (state.queuedKeys >= 0) {
+            long now = player.level().getGameTime();
+            if (!state.has(PyrionCombat.STEP) || !movementStateAllowed(player)
+                    || CombatAttack.locked(player) || now > state.ready + INPUT_BUFFER) {
+                state.queuedKeys = -1;
+            } else if (now >= state.ready) {
+                int keys = state.queuedKeys;
+                state.queuedKeys = -1;
+                attempt(player, keys);
+            }
+        }
         if (state.usedAir && (grounded(player) || player.isInWaterOrBubble())) state.usedAir = false;
-        if (state.counter != null && !state.counter.active(player.level().getGameTime())) state.counter = null;
+        if (state.counter != null && !state.counter.active(player.level().getGameTime())) {
+            if (state.guard.result() == GuardResult.SUCCESS) {
+                state.guard = new GuardOutcome(GuardResult.FAILURE, 0, state.guard.multiplier(), false);
+                guardFeedback(player, state.guard);
+            }
+            state.counter = null;
+        }
     }
 
     private static boolean grounded(Player player) {
@@ -133,6 +155,13 @@ final class CombatStep {
         return players.get(player).stamina.available(player.level().getGameTime());
     }
 
+    static boolean movementStateAllowed(Player player) {
+        return player.isAlive() && !player.isSpectator() && !player.getAbilities().flying
+                && !player.isPassenger() && !player.isSleeping() && !player.isFallFlying()
+                && !player.isAutoSpinAttack() && !player.onClimbable() && !player.isInLava()
+                && (!player.isUsingItem() || player.getUseItem().getItem() instanceof ShieldItem);
+    }
+
     static boolean attempt(Player player, int keys) {
         return attempt(player, keys, PyrionCombat.AIR_MODE.get());
     }
@@ -140,12 +169,14 @@ final class CombatStep {
     static boolean attempt(Player player, int keys, PyrionCombat.AirMode mode) {
         var state = players.get(player);
         if (state == null || !state.has(PyrionCombat.STEP) || player.level().isClientSide
-                || (keys & ~63) != 0 || !player.isAlive() || player.isSpectator() || player.isCreative()
-                || player.getAbilities().flying || player.isPassenger() || player.isSleeping() || player.isFallFlying()
-                || player.isAutoSpinAttack() || player.onClimbable() || player.isInLava()
-                || player.isUsingItem() && !(player.getUseItem().getItem() instanceof ShieldItem)) return false;
+                || (keys & ~63) != 0 || !movementStateAllowed(player)) return false;
         long now = player.level().getGameTime();
-        if (now < state.ready || CombatAttack.locked(player)) return false;
+        if (now < state.ready) {
+            if (state.ready - now <= INPUT_BUFFER && state.queuedKeys < 0 && !CombatAttack.locked(player))
+                state.queuedKeys = keys;
+            return false;
+        }
+        if (CombatAttack.locked(player)) return false;
         int action = actionFor(player);
         boolean water = action == CombatNetwork.WATER_DODGE;
         boolean air = action == CombatNetwork.AIR;
@@ -154,6 +185,7 @@ final class CombatStep {
                 && !PyrionCompat.inLandChallenge(player))) return false;
         var dir = direction(keys, player.getYRot(), player.getXRot(), water || air);
         if (!player.level().noCollision(player, player.getBoundingBox().move(dir.scale(.19)))) return false;
+        state.queuedKeys = -1;
         int cost = Stamina.cost(action);
         Stamina remaining = spendStamina(player, cost);
         if (remaining == null) return false;
@@ -184,9 +216,7 @@ final class CombatStep {
     static boolean brake(Player player) {
         var state = players.get(player);
         if (state == null || !state.canBrake || !state.has(PyrionCombat.STEP)
-                || !player.isAlive() || player.isSpectator() || player.isCreative() || player.isPassenger()
-                || player.isSleeping() || player.isFallFlying() || player.getAbilities().flying
-                || player.onClimbable() || player.isAutoSpinAttack() || player.isInLava()) return false;
+                || !movementStateAllowed(player)) return false;
         long elapsed = player.level().getGameTime() - state.start;
         if (elapsed < 2 || elapsed >= BRAKE_END || state.action != actionFor(player)) return false;
         boolean water = state.action == CombatNetwork.WATER_DODGE;
@@ -224,8 +254,21 @@ final class CombatStep {
         if (state == null || !state.has(PyrionCombat.COUNTER)) return false;
         int duration = Counter.duration(player.getCurrentItemAttackStrengthDelay());
         state.counter = new Counter(duel, player.level().getGameTime(), duration);
+        state.guard = new GuardOutcome(GuardResult.SUCCESS, duration, 0, true);
         CombatNetwork.send(player, new CombatNetwork.Feedback(CombatNetwork.COUNTER, duration, 0, 0));
+        guardFeedback(player, state.guard);
         return true;
+    }
+
+    static GuardOutcome guardOutcome(Player player) {
+        var state = players.get(player);
+        return state == null ? GuardOutcome.none() : state.guard;
+    }
+
+    static boolean guardWindow(Player player) {
+        var state = players.get(player);
+        return state != null && state.counter != null
+                && state.counter.active(player.level().getGameTime());
     }
 
     static void melee(Player player, Object duel, BiPredicate<Float, Consumer<Boolean>> claim) {
@@ -233,18 +276,38 @@ final class CombatStep {
         if (state == null || !state.has(PyrionCombat.COUNTER)) return;
         if (CombatAttack.secondary(player)) return;
         var opportunity = state.counter;
-        if (opportunity == null || !opportunity.reserve(duel, player.level().getGameTime())) return;
+        if (opportunity == null || !opportunity.reserve(duel, player.level().getGameTime())) {
+            state.guard = new GuardOutcome(GuardResult.FAILURE, 0, 0, false);
+            guardFeedback(player, state.guard);
+            return;
+        }
         float technique = CombatAttack.specialFactor(player);
         float factor = Math.max(1.35f, technique);
         boolean claimed = claim.test(factor, landed -> {
-            opportunity.finish(landed);
+            var result = opportunity.finish(landed);
+            state.guard = new GuardOutcome(result, opportunity.remaining(player.level().getGameTime()), factor, !landed);
+            guardFeedback(player, state.guard);
             if (!landed || state.counter != opportunity) return;
             state.counter = null;
             CombatNetwork.send(player, new CombatNetwork.Feedback(CombatNetwork.COUNTER, 0, 0, 0));
             player.level().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME,
                     SoundSource.PLAYERS, 1.15f, 1.45f);
         });
+        if (claimed && opportunity.pending()) {
+            opportunity.finish(false);
+            state.guard = new GuardOutcome(GuardResult.FAILURE, opportunity.remaining(player.level().getGameTime()), factor, true);
+            guardFeedback(player, state.guard);
+        }
         if (claimed && technique != 1) CombatAttack.bossFactorApplied(player);
-        if (!claimed) opportunity.finish(false);
+        if (!claimed && opportunity.pending()) {
+            opportunity.finish(false);
+            state.guard = new GuardOutcome(GuardResult.FAILURE, opportunity.remaining(player.level().getGameTime()), factor, true);
+            guardFeedback(player, state.guard);
+        }
+    }
+
+    private static void guardFeedback(Player player, GuardOutcome outcome) {
+        CombatNetwork.send(player, new CombatNetwork.GuardFeedback(
+                outcome.result().ordinal(), outcome.windowTicks(), outcome.multiplier(), outcome.riposteAvailable()));
     }
 }

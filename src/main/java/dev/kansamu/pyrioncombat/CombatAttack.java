@@ -31,6 +31,8 @@ final class CombatAttack {
         ItemStack held = ItemStack.EMPTY;
         AttackMove move = NONE;
         long ready, end, contact;
+        long started;
+        AttackDescriptor descriptor = AttackDescriptor.none();
         boolean queued, released;
         int pendingTarget = -1;
         long pendingTick;
@@ -38,11 +40,14 @@ final class CombatAttack {
         // Valid only during the synchronous attack call.
         Entity striking;
         boolean secondary, claimed, landed;
+        float damage;
 
         void start(Player p, AttackMove next, int recovery) {
             long now=p.level().getGameTime();
             held=p.getMainHandItem();
             move=next;
+            started=now;
+            descriptor=AttackDescriptor.from(next);
             ready=now+recovery;
             end=now+(next==DIVE || next==RAISE || next.cost>0 ? next.duration : recovery+WINDOW+1);
             contact=now+next.hit;
@@ -55,6 +60,7 @@ final class CombatAttack {
             if (move!=NONE && move.cost==0) CombatNetwork.animate(p,NONE,0);
             move=NONE;
             held=ItemStack.EMPTY;
+            descriptor=AttackDescriptor.none();
             pendingTarget=-1;
             queued=released=false;
         }
@@ -67,7 +73,7 @@ final class CombatAttack {
 
     private static boolean eligible(Player p) {
         return !p.level().isClientSide && CombatStep.enabled(p,PyrionCombat.ATTACK)
-                && p.isAlive() && !p.isSpectator() && !p.isCreative() && !p.getAbilities().flying
+                && CombatStep.movementStateAllowed(p)
                 && !p.isPassenger() && !p.isSleeping() && !p.isFallFlying() && !p.isAutoSpinAttack()
                 && !p.isUsingItem() && weapon(p.getMainHandItem())!=null;
     }
@@ -119,6 +125,17 @@ final class CombatAttack {
         return s==null ? NONE : s.move;
     }
 
+    static AttackDescriptor descriptor(Player p) {
+        var s=players.get(p);
+        return s==null ? AttackDescriptor.none() : s.descriptor;
+    }
+
+    static AttackDescriptor.Phase phase(Player p) {
+        var s=players.get(p);
+        return s==null ? AttackDescriptor.Phase.NONE
+                : s.descriptor.phaseAt(p.level().getGameTime()-s.started);
+    }
+
     @SubscribeEvent
     static void tick(PlayerTickEvent.Post event) {
         var p=event.getEntity();
@@ -139,7 +156,12 @@ final class CombatAttack {
             }
             if (now>=s.contact && s.contact!=Long.MAX_VALUE) {
                 s.contact=Long.MAX_VALUE;
-                if (eligible(p) && s.valid(p) && charged(p)) AttackTargets.resolve(p,s.move);
+                if (eligible(p) && s.valid(p) && charged(p)) {
+                    for (var impact : AttackTargets.resolve(p,s.move)) {
+                        CombatImpactAdapter.publish(impact);
+                        CombatNetwork.impact(p,impact);
+                    }
+                }
                 else p.resetAttackStrengthTicker();
             }
             return;
@@ -210,7 +232,10 @@ final class CombatAttack {
         var s=players.get(p);
         if (s==null) return;
         if (s.striking!=null) {
-            if (s.striking==event.getEntity()) s.landed=true;
+            if (s.striking==event.getEntity()) {
+                s.landed=true;
+                s.damage=event.getNewDamage();
+            }
             return;
         }
         if (s.pendingTarget!=event.getEntity().getId() || s.pendingTick!=p.level().getGameTime()
@@ -233,23 +258,36 @@ final class CombatAttack {
         if (!event.getEntity().level().isClientSide && locked(event.getEntity())) event.setSweeping(false);
     }
 
-    static boolean strike(Player p, Entity target, boolean secondary) {
+    static CombatImpact impact(Player p, Entity target, boolean secondary) {
         var s=players.get(p);
-        if (s==null || s.striking!=null) return false;
-        s.striking=AttackTargets.body(target);
+        if (s==null || s.striking!=null)
+            return new AttackImpact(p,target,descriptor(p),AttackDescriptor.Phase.CONTACT,false,0);
+        Entity body=target==null ? null : AttackTargets.body(target);
+        s.striking=body;
         s.secondary=secondary;
         s.landed=s.claimed=false;
+        s.damage=0;
+        float before=body instanceof net.minecraft.world.entity.LivingEntity living ? living.getHealth() : 0;
         try {
-            if (secondary) {
+            if (body==null) {
+                // A miss is still a server-confirmed contact result.
+            } else if (secondary) {
                 // One attack spent the weapon wear and proc budget. The second body only receives damage.
-                target.hurt(p.damageSources().playerAttack(p),
+                body.hurt(p.damageSources().playerAttack(p),
                         (float)p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)*.6f);
-            } else p.attack(target);
-            return s.landed;
+            } else p.attack(body);
+            float after=body instanceof net.minecraft.world.entity.LivingEntity living ? living.getHealth() : before;
+            boolean landed=s.landed || s.damage>0 || after<before;
+            float damage=Math.max(s.damage,before-after);
+            return new AttackImpact(p,body,s.descriptor,AttackDescriptor.Phase.CONTACT,landed,damage);
         } finally {
             s.striking=null;
             s.secondary=s.claimed=false;
         }
+    }
+
+    static boolean strike(Player p, Entity target, boolean secondary) {
+        return impact(p,target,secondary).landed();
     }
 
     static boolean secondary(Player p) {

@@ -6,6 +6,7 @@ final class Counter {
     private final Object duel;
     private final long start, end;
     private boolean pending, spent;
+    private GuardResult result = GuardResult.SUCCESS;
 
     Counter(Object duel, long start, int duration) {
         this.duel = duel;
@@ -19,14 +20,23 @@ final class Counter {
 
     boolean active(long now) { return !spent && now >= start && now < end; }
 
+    int remaining(long now) { return (int)Math.max(0, end - now); }
+
+    boolean pending() { return pending; }
+
     boolean reserve(Object target, long now) {
         if (target != duel || pending || !active(now)) return false;
         pending = true;
         return true;
     }
 
-    void finish(boolean landed) {
-        if (pending && landed) spent = true;
+    GuardResult finish(boolean landed) {
+        if (!pending) return result;
+        result = landed ? GuardResult.RIPOSTE : GuardResult.FAILURE;
+        if (landed) spent = true;
         pending = false;
+        return result;
     }
+
+    GuardResult result() { return result; }
 }

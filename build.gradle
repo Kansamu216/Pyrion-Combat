@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'dev.kansamu'
-version = '0.1.0-alpha.8'
+version = '0.1.0-alpha.9'
 base.archivesName = 'pyrion-combat'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

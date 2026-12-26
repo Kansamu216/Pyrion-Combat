@@ -44,6 +44,15 @@ final class CombatNetwork {
         public Type<Feedback> type() { return TYPE; }
     }
 
+    record GuardFeedback(int result, int window, float multiplier, boolean riposte) implements CustomPacketPayload {
+        static final Type<GuardFeedback> TYPE = id("guard_feedback");
+        static final StreamCodec<ByteBuf, GuardFeedback> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, GuardFeedback::result, ByteBufCodecs.VAR_INT, GuardFeedback::window,
+                ByteBufCodecs.FLOAT, GuardFeedback::multiplier, ByteBufCodecs.BOOL, GuardFeedback::riposte,
+                GuardFeedback::new);
+        public Type<GuardFeedback> type() { return TYPE; }
+    }
+
     // Client and server use the world's game time. No per-tick regeneration packets.
     record Gauge(Stamina stamina, int spent, boolean denied) implements CustomPacketPayload {
         static final Type<Gauge> TYPE = id("stamina");
@@ -70,6 +79,17 @@ final class CombatNetwork {
                 ByteBufCodecs.VAR_INT,Motion::actor,ByteBufCodecs.VAR_INT,Motion::move,
                 ByteBufCodecs.VAR_LONG,Motion::start,ByteBufCodecs.VAR_INT,Motion::recovery,Motion::new);
         public Type<Motion> type() { return TYPE; }
+    }
+
+    record ImpactFeedback(int actor, int target, int phase, String feedbackId,
+            boolean landed, float damage) implements CustomPacketPayload {
+        static final Type<ImpactFeedback> TYPE=id("impact");
+        static final StreamCodec<ByteBuf,ImpactFeedback> CODEC=StreamCodec.composite(
+                ByteBufCodecs.VAR_INT,ImpactFeedback::actor,ByteBufCodecs.VAR_INT,ImpactFeedback::target,
+                ByteBufCodecs.VAR_INT,ImpactFeedback::phase,ByteBufCodecs.STRING_UTF8,ImpactFeedback::feedbackId,
+                ByteBufCodecs.BOOL,ImpactFeedback::landed,ByteBufCodecs.FLOAT,ImpactFeedback::damage,
+                ImpactFeedback::new);
+        public Type<ImpactFeedback> type() { return TYPE; }
     }
 
     static int negotiated(int flags, Predicate<ResourceLocation> available) {
@@ -110,7 +130,11 @@ final class CombatNetwork {
         });
         registry.playToClient(Motion.TYPE, Motion.CODEC,
                 (motion, context) -> CombatAttackClient.receive(motion));
+        registry.playToClient(ImpactFeedback.TYPE, ImpactFeedback.CODEC,
+                (impact, context) -> CombatAttackClient.receive(impact));
         registry.playToClient(Feedback.TYPE, Feedback.CODEC,
+                (feedback, context) -> CombatStepClient.receive(feedback));
+        registry.playToClient(GuardFeedback.TYPE, GuardFeedback.CODEC,
                 (feedback, context) -> CombatStepClient.receive(feedback));
         registry.playToClient(Gauge.TYPE, Gauge.CODEC,
                 (gauge, context) -> CombatStepClient.receive(gauge));
@@ -128,8 +152,23 @@ final class CombatNetwork {
         }
     }
 
+    static void impact(Player player, CombatImpact impact) {
+        if (!(player instanceof ServerPlayer server) || server.isFakePlayer()
+                || !server.connection.hasChannel(ImpactFeedback.TYPE)) return;
+        int target = impact.target() == null ? -1 : impact.target().getId();
+        var feedback = new ImpactFeedback(player.getId(), target, impact.phase().ordinal(),
+                impact.feedbackId(), impact.landed(), impact.damage());
+        server.connection.send(feedback);
+        for (var observer : server.serverLevel().players()) {
+            if (observer!=player && observer.distanceToSqr(player)<=48*48 && !player.isInvisibleTo(observer)
+                    && CombatStep.enabled(observer,PyrionCombat.ATTACK)
+                    && observer.connection.hasChannel(ImpactFeedback.TYPE)) observer.connection.send(feedback);
+        }
+    }
+
     static void send(Player player, CustomPacketPayload feedback) {
-        if (player instanceof ServerPlayer server && !server.isFakePlayer() && supports(server.connection))
+        if (player instanceof ServerPlayer server && !server.isFakePlayer() && supports(server.connection)
+                && (feedback.type() != GuardFeedback.TYPE || server.connection.hasChannel(GuardFeedback.TYPE)))
             server.connection.send(feedback);
     }
 }

@@ -5,10 +5,13 @@ An optional combat mod for Minecraft 1.21.1.
 It adds ground rolls, underwater and air dodges, stamina, precise guards,
 counters, and weapon techniques for swords, axes, and spears.
 
+Server-side integrations can consume the immutable `CombatImpact` contract
+through `CombatImpactAdapter` channels for boss AI, skill rules, and effects.
+
 ## Download
 
-- Version: **0.1.0-alpha.8**
-- [GitHub Release](https://github.com/Kansamu216/Pyrion-Combat/releases/tag/v0.1.0-alpha.8)
+- Version: **0.1.0-alpha.9**
+- [GitHub Release](https://github.com/Kansamu216/Pyrion-Combat/releases/tag/v0.1.0-alpha.9)
 
 ## Installation
 

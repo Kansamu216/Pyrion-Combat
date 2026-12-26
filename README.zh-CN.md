@@ -2,7 +2,7 @@
 
 地面翻滚、水下闪避、精准格挡与反击，搭配剑、斧和长矛的专属战技。
 
-版本 `0.1.0-alpha.8` · Minecraft Java `1.21.1` · NeoForge `21.1.268+` · Java `21`
+版本 `0.1.0-alpha.9` · Minecraft Java `1.21.1` · NeoForge `21.1.268+` · Java `21`
 
 ## 安装
 
@@ -10,7 +10,7 @@ Pyrion Combat 可以独立运行，不需要主模组、机械动力、Flywheel�
 
 搭配漂泊之森：燃素 `0.1.0-alpha.5` 时，会启用首领闪避、盾反和战斗节奏联动。它仍然是独立附属，主模组 JAR 不会被打进来。
 
-下载当前预发布版请前往 [GitHub Release](https://github.com/Kansamu216/Pyrion-Combat/releases/tag/v0.1.0-alpha.8)。
+下载当前预发布版请前往 [GitHub Release](https://github.com/Kansamu216/Pyrion-Combat/releases/tag/v0.1.0-alpha.9)。
 
 ## 内容
 
@@ -18,6 +18,7 @@ Pyrion Combat 可以独立运行，不需要主模组、机械动力、Flywheel�
 - 剑、斧、长矛的普通连段和战技
 - 精准格挡、反击和首领战联动
 - 服务端权威判定与客户端动作反馈
+- `CombatImpactAdapter` 为 Boss AI、技能判定和特效引擎提供稳定监听通道
 
 ## 构建
 

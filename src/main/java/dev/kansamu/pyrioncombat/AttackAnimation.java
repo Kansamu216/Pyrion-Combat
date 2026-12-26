@@ -80,7 +80,7 @@ final class AttackAnimation {
         };
     }
 
-    static void hand(LocalPlayer player, RenderHandEvent event, AttackMove action, float age) {
+    static void hand(LocalPlayer player, RenderHandEvent event, AttackMove action, float age, float impactRecoil) {
         var phase=Phase.at(action,age);
         if (phase.weight()<=0) return;
         var f=sample(action,phase);
@@ -93,6 +93,8 @@ final class AttackAnimation {
             pose.mulPose(Axis.YP.rotationDegrees(sign*f.yaw));
             pose.mulPose(Axis.ZP.rotationDegrees(sign*f.roll));
             pose.mulPose(Axis.XP.rotationDegrees(f.pitch));
+            pose.translate(0,impactRecoil*.04f,-impactRecoil*.18f);
+            pose.mulPose(Axis.XP.rotation(impactRecoil));
             Minecraft.getInstance().getEntityRenderDispatcher().getItemInHandRenderer().renderItem(
                     player,event.getItemStack(),left ? ItemDisplayContext.FIRST_PERSON_LEFT_HAND
                             : ItemDisplayContext.FIRST_PERSON_RIGHT_HAND,left,pose,event.getMultiBufferSource(),
@@ -101,6 +103,16 @@ final class AttackAnimation {
         } finally {
             pose.popPose();
         }
+    }
+
+    static void impactModel(LocalPlayer player, PlayerModel<?> m, boolean landed, float age) {
+        float recoil = ImpactFeedbackVisuals.modelRecoil(landed, age);
+        if (recoil == 0) return;
+        int side = player.getMainArm()==HumanoidArm.RIGHT ? 1 : -1;
+        var arm = side==1 ? m.rightArm : m.leftArm;
+        m.body.xRot += recoil*.35f;
+        arm.xRot -= recoil*(1.0f+.25f*m.swimAmount);
+        arm.zRot += side*recoil*.35f;
     }
 
     static void model(LocalPlayer player, PlayerModel<?> m, AttackMove action, float age) {

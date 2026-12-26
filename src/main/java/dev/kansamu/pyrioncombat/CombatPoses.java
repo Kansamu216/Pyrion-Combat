@@ -13,5 +13,8 @@ public final class CombatPoses {
         if (age <= 0 || !(entity instanceof LocalPlayer player) || player != Minecraft.getInstance().player) return;
         CombatStepClient.pose(player, model, age);
         CombatAttackClient.pose(player, model, age);
+        // Keep the shield impact as the final local overlay so a simultaneous
+        // riposte animation cannot erase the guard hand recoil.
+        CombatStepClient.guardOverlay(player, model, age);
     }
 }

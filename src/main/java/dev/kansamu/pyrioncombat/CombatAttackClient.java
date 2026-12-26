@@ -8,7 +8,10 @@ import java.util.Locale;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -32,6 +35,10 @@ final class CombatAttackClient {
     private static boolean pressed;
     private static AttackMove move=NONE;
     private static ItemStack held=ItemStack.EMPTY;
+    private static CombatNetwork.ImpactFeedback impactFeedback;
+    private static int impactStart=-1;
+    private static int impactActor=-1;
+    private static boolean impactLanded;
 
     @SubscribeEvent
     static void register(RegisterKeyMappingsEvent event) { event.register(KEY); }
@@ -43,6 +50,10 @@ final class CombatAttackClient {
         move=NONE;
         held=ItemStack.EMPTY;
         pressed=false;
+        impactFeedback=null;
+        impactStart=-1;
+        impactActor=-1;
+        impactLanded=false;
     }
 
     static void receive(CombatNetwork.Motion packet) {
@@ -62,6 +73,31 @@ final class CombatAttackClient {
         start=owner.tickCount-delay;
         recovery=packet.recovery();
         if (action.cost>0) resetAt=start+action.hit;
+    }
+
+    static void receive(CombatNetwork.ImpactFeedback packet) {
+        var mc=Minecraft.getInstance();
+        track(mc.player);
+        if (owner==null) return;
+        impactFeedback=packet;
+        impactStart=owner.tickCount;
+        impactActor=packet.actor();
+        impactLanded=packet.landed();
+        var target=packet.target()<0 ? null : owner.level().getEntity(packet.target());
+        double x=target==null ? owner.getX() : target.getX();
+        double y=target==null ? owner.getEyeY()-.25 : target.getY()+target.getBbHeight()*.5;
+        double z=target==null ? owner.getZ() : target.getZ();
+        if (ImpactFeedbackVisuals.clientSoundAllowed(packet.landed(),packet.feedbackId()))
+            owner.level().playLocalSound(x,y,z,SoundEvents.PLAYER_ATTACK_STRONG,
+                    SoundSource.PLAYERS,ImpactFeedbackVisuals.soundVolume(true),
+                    ImpactFeedbackVisuals.soundPitch(true),false);
+        var particle=packet.landed() ? ParticleTypes.CRIT : ParticleTypes.POOF;
+        int count=ImpactFeedbackVisuals.particleCount(packet.landed());
+        for (int i=0;i<count;i++) {
+            double spread=(i-(count-1)*.5)*.08;
+            owner.level().addParticle(particle,x+spread,y+spread*.35,z-spread,
+                    packet.landed() ? spread*.4 : 0, packet.landed() ? .08 : .025, packet.landed() ? -spread*.4 : 0);
+        }
     }
 
     private static void send(int button) {
@@ -97,7 +133,7 @@ final class CombatAttackClient {
             move=NONE;
             return;
         }
-        if (!owner.isAlive() || owner.isSpectator() || owner.isCreative() || owner.isUsingItem()
+        if (!CombatStepClient.movementInputAllowed(owner) || owner.isUsingItem()
                 || mc.screen!=null || mc.getOverlay()!=null || mc.isPaused()
                 || weapon(owner.getMainHandItem())==null || mc.gameMode==null || mc.gameMode.isDestroying()) {
             cancel();
@@ -124,14 +160,24 @@ final class CombatAttackClient {
 
     static void pose(LocalPlayer player, PlayerModel<?> model, float age) {
         if (player==owner && visible() && PyrionCombat.ATTACK_POSE.get())
-            AttackAnimation.model(player,model,move,age-start);
+            if (!CombatStepClient.dodgePoseActive(player,age))
+                AttackAnimation.model(player,model,move,age-start);
+        if (player==owner && impactActor==owner.getId()
+                && ImpactFeedbackVisuals.thirdPersonImpactAllowed(PyrionCombat.ATTACK_POSE.get(),
+                        CombatStepClient.dodgePoseActive(player,age)))
+            AttackAnimation.impactModel(player,model,impactLanded,owner.tickCount-impactStart);
     }
 
     @SubscribeEvent(priority=EventPriority.LOWEST)
     static void hand(RenderHandEvent event) {
-        if (event.getHand()!=InteractionHand.MAIN_HAND || !visible() || !PyrionCombat.FIRST_PERSON.get()
-                || weapon(event.getItemStack())!=move.weapon) return;
-        AttackAnimation.hand(owner,event,move,owner.tickCount-start+event.getPartialTick());
+        if (event.getHand()!=InteractionHand.MAIN_HAND
+                || !ImpactFeedbackVisuals.firstPersonAttackAllowed(visible(),PyrionCombat.FIRST_PERSON.get(),
+                        weapon(event.getItemStack())==move.weapon,PyrionCompat.isTimingShield(event.getItemStack()))) return;
+        float age=owner.tickCount-start+event.getPartialTick();
+        float impactAge=owner.tickCount-impactStart+event.getPartialTick();
+        if (CombatStepClient.dodgePoseActive(owner,owner.tickCount+event.getPartialTick())) return;
+        AttackAnimation.hand(owner,event,move,age,
+                impactActor==owner.getId() ? ImpactFeedbackVisuals.handRecoil(impactLanded,impactAge) : 0);
     }
 
     private static Component name(AttackMove next) {

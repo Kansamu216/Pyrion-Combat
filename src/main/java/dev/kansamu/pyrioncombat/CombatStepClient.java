@@ -4,6 +4,8 @@ import net.minecraft.client.model.PlayerModel;
 import net.minecraft.util.Mth;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.joml.Quaternionf;
 
 import com.mojang.blaze3d.platform.InputConstants;
@@ -14,6 +16,12 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ShieldItem;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -34,20 +42,36 @@ final class CombatStepClient {
     private static int lastStepInput = -1;
     private static CombatNetwork.Gauge gauge;
     private static int gaugeTick, cost;
+    private static CombatNetwork.GuardFeedback guardFeedback;
+    private static GuardResult guardResult = GuardResult.NONE;
+    private static int guardStart = -100;
+    private static InteractionHand guardHand = InteractionHand.MAIN_HAND;
 
     @SubscribeEvent
     static void register(RegisterKeyMappingsEvent event) { event.register(STEP); }
 
     static int points() {
-        return gauge == null || owner == null ? Stamina.MAX : gauge.stamina().available(owner.level().getGameTime());
+        return owner != null && owner.isCreative() ? Stamina.MAX
+                : gauge == null || owner == null ? Stamina.MAX : gauge.stamina().available(owner.level().getGameTime());
     }
 
     static boolean active(int flag) { return (enabled & flag) != 0; }
+
+    static boolean movementInputAllowed(LocalPlayer player) {
+        return player.isAlive() && !player.isSpectator() && !player.getAbilities().flying
+                && !player.isPassenger() && !player.isSleeping() && !player.isFallFlying()
+                && !player.isAutoSpinAttack() && !player.onClimbable() && !player.isInLava()
+                && (!player.isUsingItem() || player.getUseItem().getItem() instanceof ShieldItem);
+    }
 
     private static void track(LocalPlayer player) {
         if (owner==player) return;
         owner=player;
         gauge = null;
+        guardFeedback = null;
+        guardResult = GuardResult.NONE;
+        guardStart = -100;
+        guardHand = InteractionHand.MAIN_HAND;
         requested = -1;
         enabled = 0;
         lastStepInput = -1;
@@ -85,6 +109,47 @@ final class CombatStepClient {
         }
     }
 
+    static void receive(CombatNetwork.GuardFeedback feedback) {
+        track(Minecraft.getInstance().player);
+        if (owner == null) return;
+        guardFeedback = feedback;
+        guardResult = feedback.result() >= 0 && feedback.result() < GuardResult.values().length
+                ? GuardResult.values()[feedback.result()] : GuardResult.NONE;
+        guardStart = owner.tickCount;
+        guardHand = shieldHand(owner);
+        playGuardSound(guardResult);
+    }
+
+    private static InteractionHand shieldHand(LocalPlayer player) {
+        if (player.isUsingItem() && PyrionCompat.isTimingShield(player.getUseItem()))
+            return player.getUsedItemHand();
+        if (PyrionCompat.isTimingShield(player.getMainHandItem())) return InteractionHand.MAIN_HAND;
+        if (PyrionCompat.isTimingShield(player.getOffhandItem())) return InteractionHand.OFF_HAND;
+        return InteractionHand.MAIN_HAND;
+    }
+
+    private static void playGuardSound(GuardResult result) {
+        if (result == GuardResult.NONE) return;
+        var sound = switch (result) {
+            case SUCCESS -> SoundEvents.SHIELD_BLOCK;
+            case RIPOSTE -> SoundEvents.PLAYER_ATTACK_CRIT;
+            case FAILURE -> SoundEvents.SHIELD_BREAK;
+            default -> null;
+        };
+        if (sound == null || owner.level() == null) return;
+        float volume = result == GuardResult.FAILURE ? .45f : .8f;
+        float pitch = switch (result) {
+            case SUCCESS -> 1.18f;
+            case RIPOSTE -> 1.35f;
+            default -> .72f;
+        };
+        owner.level().playLocalSound(owner, sound, SoundSource.PLAYERS, volume, pitch);
+    }
+
+    private static float guardAge(float partialTick) {
+        return owner == null ? -1 : owner.tickCount + partialTick - guardStart;
+    }
+
     private static boolean canAnimate() {
         var mc = Minecraft.getInstance();
         return owner != null && mc.screen == null && !mc.options.getCameraType().isFirstPerson()
@@ -98,8 +163,16 @@ final class CombatStepClient {
         return u > 0 && u < 1 ? u : 0;
     }
 
+    static boolean dodgePoseActive(LocalPlayer player, float age) {
+        if (player != owner || !canAnimate()) return false;
+        float waterAge = age - waterStart;
+        return waterAge >= 0 && waterAge < 8 && PyrionCombat.WATER_POSE.get()
+                || rollProgress(age) > 0;
+    }
+
     static void pose(LocalPlayer player, PlayerModel<?> model, float age) {
-        if (player != owner || !canAnimate()) return;
+        if (player != owner) return;
+        if (!canAnimate()) return;
         float waterAge = age - waterStart;
         if (waterAge >= 0 && waterAge < 8 && PyrionCombat.WATER_POSE.get()) {
             waterDodge(model, waterAge);
@@ -116,6 +189,60 @@ final class CombatStepClient {
         model.leftLeg.xRot = Mth.lerp(curl, model.leftLeg.xRot, -1.21f);
         model.rightArm.xRot = Mth.lerp(curl, model.rightArm.xRot, -1.72f);
         model.leftArm.xRot = Mth.lerp(curl, model.leftArm.xRot, -1.96f);
+    }
+
+    static void guardOverlay(LocalPlayer player, PlayerModel<?> model, float age) {
+        if (player != owner) return;
+        if (!PyrionCombat.PARRY.get() || !active(PyrionCombat.COUNTER)) return;
+        float weight = GuardFeedbackVisuals.guardArmWeight(guardResult, age - guardStart);
+        if (weight == 0) return;
+        boolean left = guardHand == InteractionHand.OFF_HAND
+                ? player.getMainArm() == HumanoidArm.RIGHT : player.getMainArm() == HumanoidArm.LEFT;
+        var shield = left ? model.leftArm : model.rightArm;
+        var free = left ? model.rightArm : model.leftArm;
+        float sign = left ? -1 : 1;
+        shield.xRot -= sign * .48f * weight;
+        shield.yRot += sign * .20f * weight;
+        shield.zRot -= sign * .30f * weight;
+        model.body.xRot -= .08f * weight;
+        free.xRot += .12f * weight;
+    }
+
+    @SubscribeEvent
+    static void camera(ViewportEvent.ComputeCameraAngles event) {
+        if (owner == null || event.getCamera().getEntity() != owner || !PyrionCombat.PARRY.get()
+                || !active(PyrionCombat.COUNTER)) return;
+        float age = guardAge((float) event.getPartialTick());
+        event.setRoll(event.getRoll() + GuardFeedbackVisuals.cameraRoll(guardResult, age));
+        event.setPitch(event.getPitch() + GuardFeedbackVisuals.cameraPitch(guardResult, age));
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void guardHand(RenderHandEvent event) {
+        if (owner == null || event.getHand() != guardHand || !PyrionCombat.PARRY.get()
+                || !active(PyrionCombat.COUNTER)) return;
+        float age = guardAge(event.getPartialTick());
+        if (!GuardFeedbackVisuals.firstPersonRenderable(guardResult, age, event.getHand() == guardHand,
+                PyrionCompat.isTimingShield(event.getItemStack()))) return;
+        float weight = GuardFeedbackVisuals.guardArmWeight(guardResult, age);
+        boolean left = event.getHand() == InteractionHand.OFF_HAND
+                ? owner.getMainArm() == HumanoidArm.RIGHT : owner.getMainArm() == HumanoidArm.LEFT;
+        var pose = event.getPoseStack();
+        pose.pushPose();
+        try {
+            float sign = left ? -1 : 1;
+            pose.translate(sign * .06f * weight, -.02f * weight, -.08f * weight);
+            pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(sign * 8f * weight));
+            pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(-sign * 10f * weight));
+            pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-7f * weight));
+            Minecraft.getInstance().getEntityRenderDispatcher().getItemInHandRenderer().renderItem(
+                    owner, event.getItemStack(), left ? ItemDisplayContext.FIRST_PERSON_LEFT_HAND
+                            : ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, left, pose, event.getMultiBufferSource(),
+                    event.getPackedLight());
+            event.setCanceled(true);
+        } finally {
+            pose.popPose();
+        }
     }
 
     // One push, glide and recovery over the current swimming pose. Keep the
@@ -186,8 +313,8 @@ final class CombatStepClient {
         }
         if (gauge != null && PyrionCombat.STAMINA_HUD.get() && !mc.isPaused())
             cost = Stamina.cost(CombatStep.actionFor(owner));
-        if (!press || (enabled & PyrionCombat.STEP) == 0 || mc.screen != null
-                || mc.getOverlay() != null || mc.isPaused()) return;
+        if (!press || (enabled & PyrionCombat.STEP) == 0 || !movementInputAllowed(owner)
+                || mc.screen != null || mc.getOverlay() != null || mc.isPaused()) return;
         if (owner.tickCount < brakeEnd) {
             connection.send(new CombatNetwork.Request(CombatNetwork.Request.BRAKE));
             return;
@@ -196,7 +323,10 @@ final class CombatStepClient {
         int keys=(k.keyUp.isDown()?CombatStep.FORWARD:0) | (k.keyDown.isDown()?CombatStep.BACK:0)
                 | (k.keyLeft.isDown()?CombatStep.LEFT:0) | (k.keyRight.isDown()?CombatStep.RIGHT:0)
                 | (k.keyJump.isDown()?CombatStep.UP:0) | (k.keyShift.isDown()?CombatStep.DOWN:0);
-        lastStepInput = owner.tickCount;
+        // A request inside the server cooldown window may be buffered there.
+        // Let the confirmation tick anchor that queued action instead of the
+        // earlier key press, otherwise the local cooldown ends too soon.
+        lastStepInput = owner.tickCount < ready ? -1 : owner.tickCount;
         connection.send(new CombatNetwork.Request(keys));
     }
 

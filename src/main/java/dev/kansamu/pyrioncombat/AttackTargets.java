@@ -3,6 +3,8 @@ package dev.kansamu.pyrioncombat;
 import static dev.kansamu.pyrioncombat.AttackMove.*;
 
 import java.util.Comparator;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -50,16 +52,19 @@ final class AttackTargets {
         }).stream().min(Comparator.comparingDouble(p::distanceToSqr)).orElse(null);
     }
 
-    static void resolve(Player p, AttackMove move) {
+    static List<CombatImpact> resolve(Player p, AttackMove move) {
+        var impacts=new ArrayList<CombatImpact>();
         if (move==CHASE) shift(p,p.getLookAngle().scale(.8));
         double reach=p.entityInteractionRange();
         Entity first=aimed(p,reach);
         if (move==SWEEP && first==null) first=arc(p,reach,null);
         var extra=move==SWEEP && first!=null ? arc(p,reach,first) : null;
         p.swing(InteractionHand.MAIN_HAND,true);
-        boolean landed=first!=null && CombatAttack.strike(p,first,false);
+        var primary=CombatAttack.impact(p,first,false);
+        impacts.add(primary);
+        boolean landed=primary.landed();
         p.resetAttackStrengthTicker();
-        if (landed && extra!=null && valid(p,extra)) CombatAttack.strike(p,extra,true);
+        if (landed && extra!=null && valid(p,extra)) impacts.add(CombatAttack.impact(p,extra,true));
         if (landed && (move==RETREAT || move==RETURN)) {
             Vec3 direction=p.isInWaterOrBubble() ? p.getLookAngle() : Vec3.directionFromRotation(0,p.getYRot());
             shift(p,direction.scale(move==RETURN ? -1 : -.8));
@@ -67,6 +72,7 @@ final class AttackTargets {
         if (move==SWEEP || !landed)
             p.level().playSound(null,p.blockPosition(),SoundEvents.PLAYER_ATTACK_SWEEP,
                     SoundSource.PLAYERS,.55f,move==CHOP ? .76f : 1.15f);
+        return impacts;
     }
 
     // Use collision resolution before synchronising position. Keep the original fall distance and velocity.

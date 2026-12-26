@@ -12,7 +12,7 @@
 .\gradlew.bat -PpyrionJar=../deps/pyrion-0.1.0-alpha.5.jar build
 ```
 
-当前产物为 `build/libs/pyrion-combat-0.1.0-alpha.8.jar`。按 [模组元数据](src/main/templates/META-INF/neoforge.mods.toml)，运行需要 Minecraft 1.21.1 和 NeoForge `[21.1.268,21.2)`。本体可选，安装时支持 `[0.1.0-alpha.2,0.2)`。独立运行无需 Create、Flywheel 或 Kinetics。
+当前产物为 `build/libs/pyrion-combat-0.1.0-alpha.9.jar`。按 [模组元数据](src/main/templates/META-INF/neoforge.mods.toml)，运行需要 Minecraft 1.21.1 和 NeoForge `[21.1.268,21.2)`。本体可选，安装时支持 `[0.1.0-alpha.2,0.2)`。独立运行无需 Create、Flywheel 或 Kinetics。
 
 ## 选一个模块贡献
 
