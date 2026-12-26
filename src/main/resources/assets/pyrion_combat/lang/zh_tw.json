@@ -1,0 +1,10 @@
+{
+  "key.pyrion_combat.evade": "地面翻滾 / 水下閃避 / 空中閃避",
+  "key.pyrion_combat.technique": "武器戰技 / 長按強化",
+  "move.pyrion_combat.retreat": "退鋒",
+  "move.pyrion_combat.thrust": "穿心刺",
+  "move.pyrion_combat.sweep": "橫掄",
+  "move.pyrion_combat.chop": "開山劈",
+  "move.pyrion_combat.return": "回馬刺",
+  "move.pyrion_combat.chase": "追潮刺"
+}

@@ -1,0 +1,34 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+
+[[mods]]
+modId="pyrion_combat"
+version="${version}"
+displayName="Pyrion Combat"
+authors="Kansamu"
+description="Stamina, evasive movement and melee techniques with optional Wandering Woods integration."
+
+[[dependencies.pyrion_combat]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.pyrion_combat]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268,21.2)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.pyrion_combat]]
+modId="pyrion"
+type="optional"
+versionRange="[0.1.0-alpha.2,0.2)"
+ordering="AFTER"
+side="BOTH"
+
+[[mixins]]
+config="pyrion_combat.mixins.json"

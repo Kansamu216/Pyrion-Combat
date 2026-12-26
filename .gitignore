@@ -25,3 +25,9 @@ resources/
 
 # Keep the Gradle bootstrapper for reproducible source builds.
 !gradle/wrapper/gradle-wrapper.jar
+
+# Runtime resources are part of the published source tree.
+!src/main/resources/
+!src/main/resources/**
+!src/standalone/resources/
+!src/standalone/resources/**

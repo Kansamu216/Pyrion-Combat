@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "fixture:custom_edge",
+    "fixture:disabled"
+  ]
+}

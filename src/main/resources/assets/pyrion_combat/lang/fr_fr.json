@@ -1,0 +1,10 @@
+{
+  "key.pyrion_combat.evade": "Roulade au sol / Esquive sous-marine / Esquive aérienne",
+  "key.pyrion_combat.technique": "Technique d'arme / Maintenir pour charger",
+  "move.pyrion_combat.retreat": "Repli",
+  "move.pyrion_combat.thrust": "Perce-cœur",
+  "move.pyrion_combat.sweep": "Balayage",
+  "move.pyrion_combat.chop": "Frappe lourde",
+  "move.pyrion_combat.return": "Rétrocharge",
+  "move.pyrion_combat.chase": "Percée marine"
+}

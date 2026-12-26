@@ -1,0 +1,12 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "dev.kansamu.pyrioncombat.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "PlayerPoseMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

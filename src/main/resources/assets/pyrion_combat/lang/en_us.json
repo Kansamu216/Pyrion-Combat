@@ -1,0 +1,10 @@
+{
+  "key.pyrion_combat.evade": "Ground roll / Underwater dodge / Air dodge",
+  "key.pyrion_combat.technique": "Weapon technique / Hold for heavy",
+  "move.pyrion_combat.retreat": "Retreating cut",
+  "move.pyrion_combat.thrust": "Heartpiercer",
+  "move.pyrion_combat.sweep": "Wide swing",
+  "move.pyrion_combat.chop": "Cleave",
+  "move.pyrion_combat.return": "Reversing thrust",
+  "move.pyrion_combat.chase": "Tidechaser"
+}
