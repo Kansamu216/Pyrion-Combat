@@ -1,39 +1,28 @@
 # Pyrion Combat
 
-Roll past attacks, dodge underwater and turn a well-timed block into a counterattack. Swords, axes and spears each have their own techniques. Dodges and weapon techniques draw from the same stamina bar.
-
-Play standalone or install Wandering Woods: Pyrion for boss encounters.
-
 [Download Beta 1](https://github.com/Kansamu216/Pyrion-Combat/releases/tag/v0.1.0-beta.1) · [Changelog](CHANGELOG.md) · [简体中文](README.zh-CN.md)
 
-## Installation
+Roll past a swing, dodge underwater or catch a hit on your shield and counter. Swords, axes and spears each have their own techniques. Dodging and using a technique draw from the same stamina bar.
 
-Use Minecraft 1.21.1, Java 21 and NeoForge 21.1.268 or later in the 21.1.x series.
+## Install
 
-Put the JAR in `mods`. Install the same version on both sides of a multiplayer
-connection.
+Minecraft Java 1.21.1 · Java 21 · NeoForge 21.1.268 or later in the 21.1.x series.
 
-Pyrion Combat runs independently. It does not require Wandering Woods: Pyrion,
-Create, Flywheel, Pyrion Kinetics, Curios, or JEI.
+Put **pyrion-combat-0.1.0-beta.1.jar** in `mods`. For multiplayer, install the same version on the server and every client.
 
-When Wandering Woods: Pyrion `0.1.0-beta.1` is installed, Combat enables the
-boss hooks for dodges, precise guards, counters, and shared combat timing.
+Combat runs on its own. Pair it with [Wandering Woods: Pyrion Beta 1](https://github.com/Kansamu216/Wandering-Woods-Pyrion/releases/tag/v0.1.0-beta.1) to use dodges, precise guards and counters in its boss fights.
 
-## Integration
+## Default controls
 
-Server mods can use `CombatImpactAdapter` to receive combat events for boss AI, skills and effects.
+| Key | Action |
+| --- | --- |
+| **V** | Roll on land or dodge underwater |
+| **G** | Use the equipped weapon’s technique |
 
-## Build
+## Development
 
-Use Java 21. The default build uses API stubs. To check against the game mod, pass its JAR as shown below.
+Build with Java 21 using `./gradlew clean build`. The default build uses API stubs. To check the integration against a local Pyrion JAR, add `-PpyrionJar=../Wandering-Woods-Pyrion/build/libs/pyrion-0.1.0-beta.1.jar`. The standalone JAR goes to `build/libs`.
 
-```powershell
-.\gradlew.bat clean build `
-  -PpyrionJar=../Wandering-Woods-Pyrion/build/libs/pyrion-0.1.0-beta.1.jar
-```
+Server mods can listen for combat events through `CombatImpactAdapter`.
 
-The standalone JAR is written to `build/libs` and does not bundle the main mod.
-
-## License
-
-Source code: [MIT](LICENSE)
+[Contributing](CONTRIBUTING.md) · [Build and test](RELEASING.md) · [Code · MIT](LICENSE)
