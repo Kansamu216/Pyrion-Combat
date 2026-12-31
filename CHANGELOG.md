@@ -1,3 +1,7 @@
+# Pyrion Combat 0.1.0 Beta 1
+
+- Removed the extra chime that played after a successful counter.
+
 # Pyrion Combat 0.1.0-alpha.9
 
 公开测试版，面向 Minecraft Java 1.21.1 与 NeoForge 21.1.268。

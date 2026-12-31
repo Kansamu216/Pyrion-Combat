@@ -1,6 +1,8 @@
 # Pyrion Combat · 通用战斗增强
 
-## 当前进展 · 2026-12-22
+> 以下为 Alpha 阶段的开发记录。Beta 1 的安装、构建和验收分别见 [README](README.md)、[贡献指南](CONTRIBUTING.md)和[测试记录](RELEASE_READINESS.md)。
+
+## 历史进展 · 2026-12-22
 
 alpha.8 的联动钩子在服务端闪避有效期内请求本体判定免伤。盾牌和闪避分别判断，持续伤害保留。12 项独立测试与 336 项联合测试通过。隔离客户端联动记录见主工程 docs/release/2026-12-22-survival-trail.md。未发布。
 
@@ -100,7 +102,7 @@ v9 对照值见本体 combat.md。V 加方向闪避，默认后撤，水中可�
 
 ## P3 暂存稿
 
-[四份源码](reference/p3-draft/) 是中断开发时的快照。CombatMotion.java 是新增曲线，另三份是带少量改动的完整本体文件，可同 v9 基线的 `src/main/java/dev/kansamu/pyrion/` 对比。CombatStep 增加 Accent 包与闪避通知，PyrionShield 在迎击成功时通知，LossaGuardian 在反击命中后发送接触点。尚缺 CombatResponse.receive，草稿不能直接编译。后续改用附属自己的包标识和客户端接收逻辑。
+当时的四份源码快照未收录在当前仓库中。CombatMotion.java 是新增曲线，另三份是带少量改动的完整本体文件，可同 v9 基线的 `src/main/java/dev/kansamu/pyrion/` 对比。CombatStep 增加 Accent 包与闪避通知，PyrionShield 在迎击成功时通知，LossaGuardian 在反击命中后发送接触点。尚缺 CombatResponse.receive，草稿不能直接编译。后续改用附属自己的包标识和客户端接收逻辑。
 
 - ThirdPersonWeaponPose.animate 在 swimAmount 大于零时提前返回。水下要单独混合躯干、手臂和游泳姿态，同时检查第一人称手持物。
 - 闪避做方向性侧倾和短水迹，精准格挡做盾面压回和回弹，反击做有出手、命中和收势的短弧。成功反馈跟随服务端确认，动画余势不延长免伤。镜头强度可调至零，避免抢走视角。

@@ -6,13 +6,13 @@
 
 准备 JDK 21。仓库自带 Gradle Wrapper。[构建脚本](build.gradle) 使用 ModDevGradle 2.0.150、Minecraft 1.21.1、NeoForge 21.1.268 和 Parchment 2024.11.17。
 
-编译需要漂泊之森本体（WWP）`0.1.0-alpha.5` JAR。它是 `compileOnly` 依赖，缺文件会在 `compileJava` 报错。将示例路径换成本体 JAR 的位置，在本仓库根目录执行：
+默认使用仓库内的 API 声明编译。运行独立测试用 `.\gradlew.bat build runGameTestServer`。如需用本体 JAR 检查接口兼容性，可执行以下命令。
 
-```sh
-.\gradlew.bat -PpyrionJar=../deps/pyrion-0.1.0-alpha.5.jar build
+```powershell
+.\gradlew.bat clean build "-PpyrionJar=../Wandering-Woods-Pyrion/build/libs/pyrion-0.1.0-beta.1.jar"
 ```
 
-当前产物为 `build/libs/pyrion-combat-0.1.0-alpha.9.jar`。按 [模组元数据](src/main/templates/META-INF/neoforge.mods.toml)，运行需要 Minecraft 1.21.1 和 NeoForge `[21.1.268,21.2)`。本体可选，安装时支持 `[0.1.0-alpha.2,0.2)`。独立运行无需 Create、Flywheel 或 Kinetics。
+产物为 `build/libs/pyrion-combat-0.1.0-beta.1.jar`。按[模组元数据](src/main/resources/META-INF/neoforge.mods.toml)，运行需要 Minecraft 1.21.1 和 NeoForge `[21.1.268,21.2)`。本体可选，安装时支持 `[0.1.0-alpha.2,0.2)`。独立运行无需 Create、Flywheel 或 Kinetics。
 
 ## 选一个模块贡献
 
@@ -29,10 +29,10 @@
 
 ## 验证与交接
 
-普通 `build` 不运行 [GameTest](src/gametest/java/dev/kansamu/pyrioncombat)。有完整本体开发工程时，在**本体工程根目录**执行以下命令，按实际目录调整脚本路径：
+[独立测试](src/standalone/java/dev/kansamu/pyrioncombat)和本体联测分开运行。以下为 [GameTest](src/gametest/java/dev/kansamu/pyrioncombat) 联测步骤。有完整本体开发工程时，在**本体工程根目录**执行以下命令，按实际目录调整脚本路径：
 
-```sh
-gradle -I ../Pyrion-Combat/gradle/with-combat.gradle runGameTestServer
+```powershell
+.\gradlew.bat -I ../Pyrion-Combat/gradle/with-combat.gradle runGameTestServer
 ```
 
 [联测脚本](gradle/with-combat.gradle) 将附属源码和测试加入本体，运行目录为附属的 `build/run-gametest`。检查日志中是否执行了 `CombatGameTest`、`AttackGameTest` 和 `NetworkGameTest` 的相关用例。
