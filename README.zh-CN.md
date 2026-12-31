@@ -2,15 +2,15 @@
 
 地面翻滚、水下闪避、精准格挡与反击，搭配剑、斧和长矛的专属战技。
 
-版本 `0.1.0-alpha.9` · Minecraft Java `1.21.1` · NeoForge `21.1.268+` · Java `21`
+版本 `0.1.0-beta.1` · Minecraft Java `1.21.1` · NeoForge `21.1.268+` · Java `21`
 
 ## 安装
 
 Pyrion Combat 可以独立运行，不需要主模组、机械动力、Flywheel、Kinetics、Curios 或 JEI。把 JAR 放进 `mods` 即可。联机时客户端和服务端安装相同版本。
 
-搭配漂泊之森：燃素 `0.1.0-alpha.5` 时，会启用首领闪避、盾反和战斗节奏联动。它仍然是独立附属，主模组 JAR 不会被打进来。
+搭配漂泊之森：燃素 `0.1.0-beta.1` 时，会启用首领闪避、盾反和战斗节奏联动。它仍然是独立附属，主模组 JAR 不会被打进来。
 
-下载当前预发布版请前往 [GitHub Release](https://github.com/Kansamu216/Pyrion-Combat/releases/tag/v0.1.0-alpha.9)。
+下载当前预发布版请前往 [GitHub Release](https://github.com/Kansamu216/Pyrion-Combat/releases/tag/v0.1.0-beta.1)。
 
 ## 内容
 
@@ -22,10 +22,10 @@ Pyrion Combat 可以独立运行，不需要主模组、机械动力、Flywheel�
 
 ## 构建
 
-使用 Java 21，并提供主模组 JAR 作为联动 API 输入。
+使用 Java 21。默认构建使用接口声明，也可以按下例传入主模组 JAR 核对联动接口。
 
 ```powershell
-.\gradlew.bat clean build -PpyrionJar=D:/Minecraft-1.21.1-Mod/build/libs/pyrion-0.1.0-alpha.5.jar
+.\gradlew.bat clean build -PpyrionJar=../Wandering-Woods-Pyrion/build/libs/pyrion-0.1.0-beta.1.jar
 ```
 
 构建产物位于 `build/libs`。战斗附属不会把主模组打进 JAR。

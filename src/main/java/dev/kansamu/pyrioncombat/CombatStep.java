@@ -290,8 +290,6 @@ final class CombatStep {
             if (!landed || state.counter != opportunity) return;
             state.counter = null;
             CombatNetwork.send(player, new CombatNetwork.Feedback(CombatNetwork.COUNTER, 0, 0, 0));
-            player.level().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME,
-                    SoundSource.PLAYERS, 1.15f, 1.45f);
         });
         if (claimed && opportunity.pending()) {
             opportunity.finish(false);
